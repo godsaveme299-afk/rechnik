@@ -494,6 +494,89 @@
     cursor: pointer;
   }
 
+
+
+  .chain-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 10px 0;
+  }
+
+  .chain-chip {
+    background: var(--bg-card-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .safe-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 12px 0;
+  }
+
+  .safe-row {
+    display: grid;
+    gap: 6px;
+    justify-content: center;
+  }
+
+  .safe-cell {
+    width: 38px;
+    height: 42px;
+    border-radius: 9px;
+    border: 1.5px solid var(--border);
+    background: var(--bg-card-2);
+    display: grid;
+    place-items: center;
+    font-size: 17px;
+    font-weight: 900;
+    text-transform: uppercase;
+  }
+
+  .safe-cell.hit {
+    background: rgba(16, 185, 129, 0.25);
+    border-color: var(--success);
+    color: var(--success);
+  }
+
+  .safe-cell.near {
+    background: rgba(245, 158, 11, 0.25);
+    border-color: var(--warn);
+    color: var(--warn);
+  }
+
+  .safe-cell.miss {
+    background: rgba(148, 163, 184, 0.16);
+    color: var(--muted);
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.72);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 200;
+  }
+
+  .modal-card {
+    width: 100%;
+    max-width: 480px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px;
+    box-shadow: var(--shadow);
+    animation: popIn 0.2s ease-out;
+  }
+
   .toast {
     position: fixed;
     top: 14px;
@@ -1322,6 +1405,16 @@
           <span class="mode-name">Память сетки</span>
           <span class="mode-desc">Запомни карточки и открой все пары</span>
         </button>
+        <button type="button" class="mode-btn" data-mode="chain">
+          <span class="mode-icon">🔗</span>
+          <span class="mode-name">Цепочка слов</span>
+          <span class="mode-desc">Следующее слово на последнюю букву</span>
+        </button>
+        <button type="button" class="mode-btn" data-mode="safe">
+          <span class="mode-icon">🔐</span>
+          <span class="mode-name">Сейф (Wordle)</span>
+          <span class="mode-desc">Угадай слово по позициям букв</span>
+        </button>
         <button type="button" class="mode-btn" data-mode="gender">
           <span class="mode-icon">⚧️</span>
           <span class="mode-name">Род слов</span>
@@ -1438,6 +1531,16 @@
           <span class="mode-icon">🧠</span>
           <span class="mode-name">Память сетки</span>
           <span class="mode-desc">Запомни карточки и открой все пары</span>
+        </button>
+        <button type="button" class="mode-btn" data-mode="chain">
+          <span class="mode-icon">🔗</span>
+          <span class="mode-name">Цепочка слов</span>
+          <span class="mode-desc">Следующее слово на последнюю букву</span>
+        </button>
+        <button type="button" class="mode-btn" data-mode="safe">
+          <span class="mode-icon">🔐</span>
+          <span class="mode-name">Сейф (Wordle)</span>
+          <span class="mode-desc">Угадай слово по позициям букв</span>
         </button>
         <button type="button" class="mode-btn" data-mode="gender">
           <span class="mode-icon">⚧️</span>
@@ -1828,6 +1931,25 @@
       .replace(/"/g, "&quot;");
   }
 
+
+  function openEditWordModal(id) {
+    const word = state.words.find(w => w.id === id);
+    if (!word) return;
+    document.getElementById("editWordId").value = word.id;
+    document.getElementById("editSrInput").value = formatSr(word.sr, state.script);
+    document.getElementById("editRuInput").value = word.ru || "";
+    document.getElementById("editKindSelect").value = word.kind || "word";
+    document.getElementById("editGenderSelect").value = word.gender || "m";
+    document.getElementById("editNumberSelect").value = word.number || "sg";
+    document.getElementById("editExInput").value = word.ex ? formatSr(word.ex, state.script) : "";
+    document.getElementById("editHardCheckbox").checked = Boolean(word.hard);
+    document.getElementById("editWordModal")?.classList.remove("hidden");
+  }
+
+  function closeEditWordModal() {
+    document.getElementById("editWordModal")?.classList.add("hidden");
+  }
+
   function renderDictList() {
     const listEl = document.getElementById("dictListContainer");
     const countEl = document.getElementById("dictCountLabel");
@@ -1854,9 +1976,19 @@
           <strong>${escapeHtml(formatSr(w.sr, state.script))} ${w.hard ? "🔥" : ""}</strong>
           <small>${escapeHtml(w.ru)} • ${w.kind === "phrase" ? "выражение" : "слово"} • ${{m:"м.р.",f:"ж.р.",n:"ср.р.",none:"—"}[w.gender||"none"]} • ${w.number === "pl" ? "мн.ч." : "ед.ч."}${w.ex ? " — " + escapeHtml(formatSr(w.ex, state.script)) : ""}</small>
         </div>
-        <button type="button" class="btn small secondary" data-del-id="${escapeHtml(w.id)}">✕</button>
+        <div class="row" style="gap:6px; flex-shrink:0;">
+          <button type="button" class="btn small secondary" data-edit-id="${escapeHtml(w.id)}" title="Редактировать">✏️</button>
+          <button type="button" class="btn small secondary" data-del-id="${escapeHtml(w.id)}" title="Удалить">✕</button>
+        </div>
       </div>
     `).join("");
+
+    listEl.querySelectorAll("[data-edit-id]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-edit-id");
+        openEditWordModal(id);
+      });
+    });
 
     listEl.querySelectorAll("[data-del-id]").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -1944,6 +2076,8 @@
       conveyor: "🏭 Конвейер",
       memory: "🧠 Память сетки",
       raid: "⚡ Ежедневный рейд",
+      chain: "🔗 Цепочка слов",
+      safe: "🔐 Сейф (Кодовый замок)",
       gender: "⚧️ Род слов"
     };
     if (titleEl) titleEl.textContent = titles[mode] || "Тренировка";
@@ -1961,6 +2095,8 @@
     else if (mode === "tower") startTowerGame(stage);
     else if (mode === "conveyor") startConveyorGame(stage);
     else if (mode === "memory") startMemoryGridGame(stage);
+    else if (mode === "chain") startChainGame(stage);
+    else if (mode === "safe") startSafeGame(stage);
     else if (mode === "gender") startGenderGame(stage);
     else startQuizGame(stage, mode);
   }
@@ -3284,6 +3420,291 @@
     renderGrid();
   }
 
+
+  // 15. WORD CHAIN (ЦЕПОЧКА СЛОВ / БУКВЕННЫЙ ХВОСТ — ТОЛЬКО ИЗ СЛОВАРЯ)
+  function startChainGame(stage) {
+    function buildDictMap() {
+      const map = new Map();
+      for (const w of state.words) {
+        const lat = toLatin(w.sr).trim().toLowerCase();
+        const cyr = toCyrillic(w.sr).trim().toLowerCase();
+        const disp = formatSr(w.sr, state.script).trim();
+        if (lat) map.set(lat, { word: w, disp });
+        if (cyr) map.set(cyr, { word: w, disp });
+      }
+      return map;
+    }
+
+    const dictMap = buildDictMap();
+    const seed = state.words[Math.floor(Math.random() * state.words.length)];
+    const seedDisp = formatSr(seed.sr, state.script).trim();
+    const chain = [seedDisp];
+    const usedKeys = new Set([toLatin(seedDisp).toLowerCase(), toCyrillic(seedDisp).toLowerCase()]);
+    let score = 0;
+
+    function lastLetterOf(word) {
+      const clean = [...word.trim().toLowerCase()].filter(ch => /[a-zа-яёđžčćšђјљњћџ]/i.test(ch));
+      return clean.length ? clean[clean.length - 1] : "";
+    }
+
+    function renderChain() {
+      const lastWord = chain[chain.length - 1];
+      const needChar = lastLetterOf(lastWord);
+      const needLat = toLatin(needChar).toLowerCase();
+      const needCyr = toCyrillic(needChar).toLowerCase();
+
+      const dictSuggestions = state.words
+        .map(w => formatSr(w.sr, state.script).trim())
+        .filter(w => {
+          const low = w.toLowerCase();
+          if (usedKeys.has(low) || usedKeys.has(toLatin(low).toLowerCase()) || usedKeys.has(toCyrillic(low).toLowerCase())) {
+            return false;
+          }
+          return low.startsWith(needChar) || low.startsWith(needLat) || low.startsWith(needCyr);
+        })
+        .slice(0, 4);
+
+      stage.innerHTML = `
+        <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+          <span class="badge">Цепочка: ${chain.length}</span>
+          <span class="badge">Очки: ${score}</span>
+        </div>
+        <div class="wotd-box" style="text-align:center;">
+          <div style="font-size:12px; color:var(--muted);">Нужно слово из словаря на букву:</div>
+          <div style="font-size:28px; font-weight:900; color:var(--accent);">${escapeHtml(needChar.toUpperCase())}</div>
+          <div class="chain-list" style="justify-content:center;">
+            ${chain.map(w => `<span class="chain-chip">${escapeHtml(w)}</span>`).join("")}
+          </div>
+        </div>
+        <input type="text" id="chainInput" placeholder="Введи слово из словаря на «${escapeHtml(needChar.toUpperCase())}»..." autocomplete="off" />
+        <div class="row" style="margin-bottom:10px;">
+          <button type="button" class="btn success" id="chainSubmitBtn">Добавить в цепь</button>
+          <button type="button" class="btn secondary" id="chainRestartBtn">Новый старт</button>
+        </div>
+        ${dictSuggestions.length ? `
+          <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">Доступные слова из словаря:</div>
+          <div class="row">
+            ${dictSuggestions.map(s => `<button type="button" class="btn small secondary" data-chain-hint="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join("")}
+          </div>
+        ` : `<div style="font-size:12px; color:var(--warn);">В словаре больше нет слов на эту букву — нажми «Новый старт».</div>`}
+      `;
+
+      const inp = document.getElementById("chainInput");
+      const submit = () => {
+        const val = (inp?.value || "").trim();
+        if (!val) return;
+        const low = val.toLowerCase();
+        const lowLat = toLatin(low).toLowerCase();
+        const lowCyr = toCyrillic(low).toLowerCase();
+
+        const match = dictMap.get(low) || dictMap.get(lowLat) || dictMap.get(lowCyr);
+        if (!match) {
+          showToast("Засчитываются только слова из словаря");
+          inp?.classList.add("shake-anim");
+          setTimeout(() => inp?.classList.remove("shake-anim"), 360);
+          return;
+        }
+
+        if (usedKeys.has(low) || usedKeys.has(lowLat) || usedKeys.has(lowCyr)) {
+          showToast("Это слово уже было в цепочке");
+          return;
+        }
+
+        const startsOk =
+          low.startsWith(needChar) ||
+          lowLat.startsWith(needLat) ||
+          lowCyr.startsWith(needCyr);
+        if (!startsOk) {
+          showToast(`Нужно слово на букву «${needChar.toUpperCase()}»`);
+          inp?.classList.add("shake-anim");
+          setTimeout(() => inp?.classList.remove("shake-anim"), 360);
+          return;
+        }
+
+        chain.push(match.disp);
+        usedKeys.add(low);
+        usedKeys.add(lowLat);
+        usedKeys.add(lowCyr);
+        score += 15;
+        awardProgress(12, true, match.word, false);
+        showToast("🔗 Слово из словаря засчитано! +15");
+        renderChain();
+      };
+
+      document.getElementById("chainSubmitBtn")?.addEventListener("click", submit);
+      inp?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          submit();
+        }
+      });
+      stage.querySelectorAll("[data-chain-hint]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (inp) {
+            inp.value = btn.getAttribute("data-chain-hint") || "";
+            submit();
+          }
+        });
+      });
+      document.getElementById("chainRestartBtn")?.addEventListener("click", () => startChainGame(stage));
+    }
+
+    renderChain();
+  }
+
+  // 16. SAFE / WORDLE LOCK (СЕЙФ / КОДОВЫЙ ЗАМОК)
+  function startSafeGame(stage) {
+    const pool = state.words.filter(w => {
+      const s = formatSr(w.sr, state.script).trim();
+      return s.length >= 3 && s.length <= 7 && !s.includes(" ");
+    });
+    const source = pool.length ? pool : state.words;
+    const targetObj = source[Math.floor(Math.random() * source.length)];
+    const target = [...formatSr(targetObj.sr, state.script).trim().toUpperCase()];
+    const wordLen = target.length;
+    const maxAttempts = 6;
+    const guesses = [];
+    let currentGuess = "";
+    let finished = false;
+
+    const alphabet = state.script === "cyr"
+      ? "АБВГДЂЕЖЗИЈКЛЉМНЊОПРСТЋУФХЦЧЏШ"
+      : "ABCČĆDĐEFGHIJKLMNOPRSŠTUVZŽ";
+
+    function evaluateGuess(guessChars) {
+      const res = Array(wordLen).fill("miss");
+      const remaining = {};
+      for (let i = 0; i < wordLen; i++) {
+        if (guessChars[i] === target[i]) {
+          res[i] = "hit";
+        } else {
+          const ch = target[i];
+          remaining[ch] = (remaining[ch] || 0) + 1;
+        }
+      }
+      for (let i = 0; i < wordLen; i++) {
+        if (res[i] === "hit") continue;
+        const ch = guessChars[i];
+        if (remaining[ch] > 0) {
+          res[i] = "near";
+          remaining[ch] -= 1;
+        }
+      }
+      return res;
+    }
+
+    function renderSafe() {
+      const letterStates = {};
+      for (const g of guesses) {
+        const evals = evaluateGuess(g);
+        g.forEach((ch, idx) => {
+          const st = evals[idx];
+          if (st === "hit") letterStates[ch] = "hit";
+          else if (st === "near" && letterStates[ch] !== "hit") letterStates[ch] = "near";
+          else if (!letterStates[ch]) letterStates[ch] = "miss";
+        });
+      }
+
+      const rowsHtml = [];
+      for (let r = 0; r < maxAttempts; r++) {
+        let cells = "";
+        if (r < guesses.length) {
+          const g = guesses[r];
+          const evals = evaluateGuess(g);
+          for (let c = 0; c < wordLen; c++) {
+            cells += `<div class="safe-cell ${evals[c]}">${escapeHtml(g[c] || "")}</div>`;
+          }
+        } else if (r === guesses.length && !finished) {
+          const cur = [...currentGuess.toUpperCase()];
+          for (let c = 0; c < wordLen; c++) {
+            cells += `<div class="safe-cell">${escapeHtml(cur[c] || "")}</div>`;
+          }
+        } else {
+          for (let c = 0; c < wordLen; c++) {
+            cells += `<div class="safe-cell"></div>`;
+          }
+        }
+        rowsHtml.push(`<div class="safe-row" style="grid-template-columns: repeat(${wordLen}, 38px);">${cells}</div>`);
+      }
+
+      const won = guesses.some(g => g.join("") === target.join(""));
+      const lost = !won && guesses.length >= maxAttempts;
+
+      stage.innerHTML = `
+        <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+          <span class="badge">Попытка: ${Math.min(guesses.length + (finished ? 0 : 1), maxAttempts)}/${maxAttempts}</span>
+          <span class="badge">Подсказка: ${escapeHtml(targetObj.ru)}</span>
+        </div>
+        <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">
+          🟢 на своём месте &nbsp; 🟡 есть в слове &nbsp; ⚪ нет в слове
+        </div>
+        <div class="safe-rows">${rowsHtml.join("")}</div>
+        ${finished ? `
+          <div style="text-align:center; margin-top:10px;">
+            <p><strong>${won ? "🔓 Сейф открыт!" : "🔒 Код не подобран. Слово: " + escapeHtml(target.join(""))}</strong></p>
+            <button type="button" class="btn" id="safeNextBtn">Следующий сейф</button>
+          </div>
+        ` : `
+          <div class="kb-grid" id="safeKb" style="justify-content:center;">
+            ${[...alphabet].map(ch => {
+              const st = letterStates[ch] || "";
+              const extraStyle = st === "hit"
+                ? "background:rgba(16,185,129,0.25);border-color:var(--success);color:var(--success);"
+                : (st === "near"
+                  ? "background:rgba(245,158,11,0.25);border-color:var(--warn);color:var(--warn);"
+                  : (st === "miss" ? "opacity:0.35;" : ""));
+              return `<button type="button" class="kb-key" style="${extraStyle}">${ch}</button>`;
+            }).join("")}
+          </div>
+          <div class="row" style="margin-top:10px; justify-content:center;">
+            <button type="button" class="btn small secondary" id="safeBackBtn">⌫ Стереть</button>
+            <button type="button" class="btn small" id="safeCheckBtn">Открыть</button>
+          </div>
+        `}
+      `;
+
+      document.getElementById("safeNextBtn")?.addEventListener("click", () => startSafeGame(stage));
+
+      stage.querySelectorAll("#safeKb .kb-key").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (finished || currentGuess.length >= wordLen) return;
+          currentGuess += btn.textContent;
+          renderSafe();
+        });
+      });
+
+      document.getElementById("safeBackBtn")?.addEventListener("click", () => {
+        if (finished) return;
+        currentGuess = currentGuess.slice(0, -1);
+        renderSafe();
+      });
+
+      document.getElementById("safeCheckBtn")?.addEventListener("click", () => {
+        if (finished) return;
+        if (currentGuess.length !== wordLen) {
+          showToast(`Нужно ${wordLen} букв`);
+          return;
+        }
+        const gChars = [...currentGuess.toUpperCase()];
+        guesses.push(gChars);
+        const isWin = gChars.join("") === target.join("");
+        currentGuess = "";
+        if (isWin) {
+          finished = true;
+          awardProgress(20, true, targetObj, false);
+          showToast("🔓 Сейф открыт! +20 XP");
+        } else if (guesses.length >= maxAttempts) {
+          finished = true;
+          awardProgress(0, false, targetObj, true);
+          showToast(`Слово: ${target.join("")}`);
+        }
+        renderSafe();
+      });
+    }
+
+    renderSafe();
+  }
+
   function bindEvents() {
     document.querySelectorAll(".nav-btn").forEach(btn => {
       btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
@@ -3317,6 +3738,41 @@
 
     document.getElementById("toggleAddFormBtn")?.addEventListener("click", () => {
       document.getElementById("addWordForm")?.classList.toggle("hidden");
+    });
+
+
+    document.getElementById("closeEditModalBtn")?.addEventListener("click", closeEditWordModal);
+    document.getElementById("cancelEditWordBtn")?.addEventListener("click", closeEditWordModal);
+    document.getElementById("editWordModal")?.addEventListener("click", (e) => {
+      if (e.target && e.target.id === "editWordModal") closeEditWordModal();
+    });
+    document.getElementById("saveEditedWordBtn")?.addEventListener("click", () => {
+      const id = document.getElementById("editWordId")?.value;
+      const sr = (document.getElementById("editSrInput")?.value || "").trim();
+      const ru = (document.getElementById("editRuInput")?.value || "").trim();
+      const ex = (document.getElementById("editExInput")?.value || "").trim();
+      if (!sr || !ru) {
+        showToast("Заполни слово и перевод");
+        return;
+      }
+      const idx = state.words.findIndex(w => w.id === id);
+      if (idx === -1) return;
+      state.words[idx] = {
+        ...state.words[idx],
+        sr,
+        ru,
+        ex,
+        kind: document.getElementById("editKindSelect")?.value || "word",
+        gender: document.getElementById("editGenderSelect")?.value || "m",
+        number: document.getElementById("editNumberSelect")?.value || "sg",
+        hard: Boolean(document.getElementById("editHardCheckbox")?.checked)
+      };
+      saveState();
+      closeEditWordModal();
+      renderStats();
+      renderWotd();
+      renderDictList();
+      showToast("Слово обновлено");
     });
 
     document.getElementById("saveNewWordBtn")?.addEventListener("click", () => {
@@ -3556,6 +4012,44 @@
   } catch (_) {}
 })();
 </script>
+
+
+<div id="editWordModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editWordModalTitle">
+  <div class="modal-card">
+    <div class="card-title">
+      <span id="editWordModalTitle">✏️ Редактировать слово</span>
+      <button type="button" class="btn small secondary" id="closeEditModalBtn">✕</button>
+    </div>
+    <input type="hidden" id="editWordId" />
+    <input type="text" id="editSrInput" placeholder="Сербское слово (Lat или Ћир)" />
+    <input type="text" id="editRuInput" placeholder="Перевод на русский" />
+    <div class="row" style="gap:8px; margin-bottom:10px;">
+      <select id="editKindSelect" style="flex:1; margin-bottom:0;">
+        <option value="word">Слово</option>
+        <option value="phrase">Выражение</option>
+      </select>
+      <select id="editGenderSelect" style="flex:1; margin-bottom:0;">
+        <option value="m">Мужской род</option>
+        <option value="f">Женский род</option>
+        <option value="n">Средний род</option>
+        <option value="none">Без рода</option>
+      </select>
+      <select id="editNumberSelect" style="flex:1; margin-bottom:0;">
+        <option value="sg">Ед. число</option>
+        <option value="pl">Мн. число</option>
+      </select>
+    </div>
+    <input type="text" id="editExInput" placeholder="Пример фразы (необязательно)" />
+    <label class="row" style="gap:8px; margin-bottom:12px; font-size:13px; cursor:pointer;">
+      <input type="checkbox" id="editHardCheckbox" style="width:auto; margin:0;" />
+      <span>Отметить как сложное (🔥)</span>
+    </label>
+    <div class="row" style="justify-content:flex-end;">
+      <button type="button" class="btn secondary" id="cancelEditWordBtn">Отмена</button>
+      <button type="button" class="btn success" id="saveEditedWordBtn">Сохранить</button>
+    </div>
+  </div>
+</div>
 
 </body>
 </html>
